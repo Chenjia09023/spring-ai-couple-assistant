@@ -5,3 +5,4 @@ dist
 .idea/
 # 个人照片不提交：想用自己的照片请放 public/ 并配 VITE_AVATAR_URL
 src/image/jj.jpg
+public/jj.jpg

@@ -2,6 +2,8 @@ HELP.md
 target/
 uploads/
 .env
+# 本地个人配置（还原原始名字/数据库/模型地址），不提交
+src/main/resources/application-local.yaml
 关于佳佳.pdf
 个人资料.pdf
 .mvn/wrapper/maven-wrapper.jar
