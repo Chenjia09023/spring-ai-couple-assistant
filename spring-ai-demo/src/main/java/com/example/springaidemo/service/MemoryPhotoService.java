@@ -30,6 +30,16 @@ public class MemoryPhotoService {
 
     private final MemoryPhotoMapper mapper;
 
+    /**
+     * 统一返回图片的绝对存储目录。
+     * 关键：MultipartFile.transferTo(File) 收到相对路径时，是按 Tomcat 临时目录解析的，
+     * 而 createDirectories 是按 JVM 工作目录解析的——两者不一致会导致
+     * "建了目录却保存失败"。这里统一转成绝对路径，让建目录 / 写入 / 读取 / 删除指向同一处。
+     */
+    private Path photoDir() {
+        return Paths.get(DIR).toAbsolutePath().normalize();
+    }
+
     public List<MemoryPhoto> list() {
         return mapper.selectList(new LambdaQueryWrapper<MemoryPhoto>()
                 .orderByDesc(MemoryPhoto::getPhotoDate)
@@ -62,8 +72,9 @@ public class MemoryPhotoService {
         // 用随机文件名，避免同名覆盖和路径穿越
         String fileName = UUID.randomUUID() + "." + ext;
         try {
-            Path dir = Paths.get(DIR);
+            Path dir = photoDir();
             Files.createDirectories(dir);
+            // 传绝对路径，确保写入位置与 createDirectories 创建的位置一致
             file.transferTo(dir.resolve(fileName).toFile());
         } catch (IOException e) {
             throw new BusinessException("图片保存失败：" + e.getMessage());
@@ -86,7 +97,7 @@ public class MemoryPhotoService {
         MemoryPhoto photo = get(id);
         mapper.deleteById(id);
         try {
-            Files.deleteIfExists(Paths.get(DIR, photo.getFileName()));
+            Files.deleteIfExists(photoDir().resolve(photo.getFileName()));
         } catch (IOException ignored) {
             // 文件删不掉也不影响记录已删除，下次启动不影响功能
         }
@@ -94,7 +105,7 @@ public class MemoryPhotoService {
 
     /** 读取图片文件；路径先 normalize，防止 fileName 被篡改后跳出目录 */
     public Resource imageResource(MemoryPhoto photo) {
-        Path path = Paths.get(DIR, photo.getFileName()).toAbsolutePath().normalize();
+        Path path = photoDir().resolve(photo.getFileName()).normalize();
         if (!path.toFile().exists()) throw new BusinessException(404, "图片文件不存在");
         return new FileSystemResource(path.toFile());
     }
