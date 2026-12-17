@@ -1,0 +1,22 @@
+# 本地个人配置（已被 .gitignore 忽略，不会提交到 GitHub）
+# 用 --spring.profiles.active=local 激活后，恢复你原来的数据库、模型地址、名字和称呼
+spring:
+  datasource:
+    url: "jdbc:mysql://localhost:3306/spring_ai_demo?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
+    username: root
+    password: 12345678
+  ai:
+    openai:
+      base-url: https://ws-w4opksa7nvxqwdlh.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
+      api-key: ${OPENAI_API_KEY}
+      chat:
+        model: qwen4-max
+        temperature: 0.5
+      embedding:
+        options:
+          model: qwen3.7-text-embedding
+
+app:
+  person:
+    name: 佳佳
+    relation: 女朋友
