@@ -21,3 +21,6 @@ uploads/
 
 # 学习文档只保留在本地，不发布到仓库
 docs/
+
+# 个人配置的本地备份（供 mine 分支切回 main 时恢复，永不提交）
+.local-backup/
