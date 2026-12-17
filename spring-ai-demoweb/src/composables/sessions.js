@@ -11,7 +11,8 @@ export async function loadSessions() {
     sessions.value = await listSessions()
     sessionsError.value = ''
   } catch (e) {
-    sessionsError.value = '会话服务暂不可用'
+    // 用后端返回的真实原因，别再一律写成"服务不可用"掩盖问题
+    sessionsError.value = e?.message || '会话服务暂不可用'
   } finally {
     sessionsLoading.value = false
   }

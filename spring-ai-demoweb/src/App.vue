@@ -7,6 +7,14 @@ import {
   sessions, sessionsError, sessionsLoading, loadSessions, renameSession, removeSession
 } from '@/composables/sessions'
 import { activeSessionId, switchSession, dropSessionMessages, resetConversation } from '@/composables/conversations'
+import { fetchMe, logout } from '@/api/auth'
+
+const currentUser = ref('')
+
+async function handleLogout() {
+  logout()
+  router.replace('/login')
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -33,7 +41,11 @@ const visibleSessions = computed(() => {
   return type ? sessions.value.filter((s) => s.type === type) : sessions.value
 })
 
-onMounted(loadSessions)
+onMounted(() => {
+  loadSessions()
+  // 拿到当前登录人昵称；失败也无所谓，401 已由请求层统一跳登录
+  fetchMe().then((me) => { currentUser.value = me?.nickname || me?.username || '' }).catch(() => {})
+})
 
 /** 会话类型 → 对应页面，点击历史会话时跳到它所属的应用 */
 const typePaths = { CHAT: '/chat', GAME: '/game', ACTIVITY: '/date', KNOWLEDGE: '/knowledge' }
@@ -194,6 +206,12 @@ function iconPath(name) {
       </div>
 
       <div class="sidebar-footer">
+        <span v-if="currentUser" class="current-user" :title="currentUser">{{ currentUser }}</span>
+        <button class="btn-icon" title="退出登录" @click="handleLogout">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+          </svg>
+        </button>
         <button class="btn-icon" :title="theme === 'dark' ? '切换到浅色' : '切换到深色'" @click="toggleTheme">
           <svg v-if="theme === 'dark'" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
             <circle cx="12" cy="12" r="4" />
@@ -425,9 +443,22 @@ function iconPath(name) {
 
 .sidebar-footer {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 4px;
   padding-top: 8px;
   border-top: 1px solid var(--border-color);
+}
+
+.current-user {
+  margin-right: auto;
+  padding-left: 4px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .main {

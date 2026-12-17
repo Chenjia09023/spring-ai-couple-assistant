@@ -6,6 +6,24 @@
  * 以前这几个函数散落在 6 个文件里、写了 6 遍，现在只有这一份。
  */
 
+import { getToken, clearToken } from '@/utils/token'
+import router from '@/router'
+
+/** 统一拼出鉴权头：登录接口的 token 存在 localStorage，这里每次请求都读一次 */
+function authHeaders(extra = {}) {
+  const token = getToken()
+  return token ? { ...extra, Authorization: `Bearer ${token}` } : extra
+}
+
+/** 401 统一处理：清掉失效 token，跳登录页并带上原目标地址 */
+function onUnauthorized() {
+  clearToken()
+  // 已经在登录页就不再跳，避免 redirect=/login 的自我循环
+  if (router.currentRoute.value.path === '/login') return
+  const redirect = router.currentRoute.value.fullPath
+  router.replace({ path: '/login', query: { redirect } })
+}
+
 /**
  * 请求 JSON 接口。
  * @param {string} base   接口前缀，例如 '/api/sessions'
@@ -18,11 +36,16 @@ export async function requestJson(base, path = '', options = {}) {
   const isJsonBody = typeof options.body === 'string'
   const response = await fetch(`${base}${path}`, {
     ...options,
-    headers: isJsonBody
+    headers: authHeaders(isJsonBody
       ? { 'Content-Type': 'application/json', ...options.headers }
-      : options.headers
+      : options.headers)
   })
 
+  // token 失效：清登录态并跳登录页，不让上层把 401 误报成"服务不可用"
+  if (response.status === 401) {
+    onUnauthorized()
+    throw new Error('登录已失效，请重新登录')
+  }
   if (!response.ok) throw new Error(await readErrorMessage(response))
   if (response.status === 204) return null // 删除接口通常返回空内容
 
@@ -58,10 +81,15 @@ async function readErrorMessage(response) {
 export async function streamText(url, signal, onChunk) {
   const response = await fetch(url, {
     method: 'GET',
-    headers: { Accept: 'text/plain;charset=UTF-8' },
+    headers: authHeaders({ Accept: 'text/plain;charset=UTF-8' }),
     signal
   })
 
+  // 流式接口同样受全局鉴权保护，token 失效也要跳登录
+  if (response.status === 401) {
+    onUnauthorized()
+    throw new Error('登录已失效，请重新登录')
+  }
   if (!response.ok) throw new Error(await readErrorMessage(response))
 
   const reader = response.body.getReader()

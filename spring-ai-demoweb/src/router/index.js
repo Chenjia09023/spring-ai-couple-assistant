@@ -1,7 +1,14 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { personName } from '@/config/app'
+import { getToken } from '@/utils/token'
 
 const routes = [
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('@/views/LoginView.vue'),
+    meta: { title: '登录', public: true }
+  },
   {
     path: '/',
     name: 'center',
@@ -59,6 +66,14 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(),
   routes
+})
+
+// 全局门禁：没登录就跳登录页，并把原目标作为 redirect 参数带上，
+// 这样登录成功后 LoginView 能跳回用户原本想去的页面。
+router.beforeEach((to) => {
+  if (!to.meta.public && !getToken()) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
 })
 
 router.afterEach((to) => {
