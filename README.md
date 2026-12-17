@@ -40,6 +40,7 @@
 在 MySQL 中按顺序执行后端 `sql/` 下的脚本：
 
 ```
+sql/init_user.sql
 sql/init_session.sql
 sql/init_message.sql
 sql/init_date.sql
