@@ -18,3 +18,6 @@ target/
 uploads/
 关于佳佳.pdf
 个人资料.pdf
+
+# 学习文档只保留在本地，不发布到仓库
+docs/
