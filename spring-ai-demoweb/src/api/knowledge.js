@@ -2,7 +2,7 @@
  * 资料问答 API（RAG，多 PDF，按会话隔离）。
  * 流式提问走 http.js 的 streamText；文件管理走 requestJson。
  */
-import { requestJson, streamText, withParams } from './http'
+import { requestJson, streamText, withParams, fetchBlobUrl } from './http'
 
 /** 流式提问：GET /ai/knowledge?query=xxx&sessionId=xxx */
 export function streamKnowledge(query, sessionId, signal, onChunk) {
@@ -31,7 +31,15 @@ export function deleteKnowledgeFile(name, sessionId) {
   })
 }
 
-/** 某会话某个 PDF 的预览地址（iframe 直接用，不走 fetch） */
+/** 某会话某个 PDF 的预览地址 */
 export function knowledgePdfUrl(sessionId, name) {
   return withParams('/ai/knowledge/pdf', { sessionId, name })
+}
+
+/**
+ * 取 PDF 的临时 blob URL 给 iframe 用。
+ * 直接把地址塞给 iframe 时浏览器请求不带 token，会被 401 拦掉。
+ */
+export function fetchKnowledgePdfBlob(sessionId, name) {
+  return fetchBlobUrl(knowledgePdfUrl(sessionId, name))
 }

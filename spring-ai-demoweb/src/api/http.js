@@ -113,6 +113,25 @@ export async function streamText(url, signal, onChunk) {
 }
 
 /**
+ * 取二进制资源并生成临时 URL，专供 <img>/<iframe> 这类无法自带请求头的地方使用。
+ * 浏览器给 img/iframe 设 src 时发出的请求不会经过 requestJson，也就不带 token，
+ * 会被后端的全局鉴权打回 401。这里用带 token 的 fetch 取回 blob，再生成一个
+ * blob: 开头的临时地址给标签用，鉴权问题就绕过去了。
+ * @param {string} url 完整地址
+ * @returns {Promise<string>} blob: 临时 URL，用完后调用 URL.revokeObjectURL 释放
+ */
+export async function fetchBlobUrl(url) {
+  const response = await fetch(url, { headers: authHeaders() })
+  if (response.status === 401) {
+    onUnauthorized()
+    throw new Error('登录已失效，请重新登录')
+  }
+  if (!response.ok) throw new Error(await readErrorMessage(response))
+  const blob = await response.blob()
+  return URL.createObjectURL(blob)
+}
+
+/**
  * 把参数对象拼成 '?a=1&b=2'。空值直接跳过，省得每个接口重复写 encodeURIComponent。
  */
 export function withParams(path, params) {

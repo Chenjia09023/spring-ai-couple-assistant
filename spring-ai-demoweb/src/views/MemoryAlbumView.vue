@@ -3,11 +3,13 @@
  * 时光相册：上传照片 + 日期 + 备注，按日期倒序展示成网格。
  * 图片存在后端 uploads/photos，这里只通过 /api/photos/image/{id} 取图。
  */
-import { onMounted, ref } from 'vue'
-import { listPhotos, uploadPhoto, deletePhoto, photoUrl } from '@/api/photo'
+import { onMounted, ref, reactive, onBeforeUnmount } from 'vue'
+import { listPhotos, uploadPhoto, deletePhoto, fetchPhotoBlob } from '@/api/photo'
 import KawaiiBuddy from '@/components/KawaiiBuddy.vue'
 
 const photos = ref([])
+// id -> blob: 临时地址。img 的 src 用它，请求才带得上 token
+const imageUrls = reactive({})
 const error = ref('')
 const showForm = ref(false)
 const uploading = ref(false)
@@ -16,15 +18,33 @@ const file = ref(null)
 const today = new Date().toISOString().slice(0, 10)
 const form = ref({ title: '', photoDate: today, note: '' })
 
+// 释放所有已生成的临时 URL，避免内存泄漏
+function releaseUrls() {
+  Object.values(imageUrls).forEach((url) => URL.revokeObjectURL(url))
+  Object.keys(imageUrls).forEach((key) => delete imageUrls[key])
+}
+
 async function load() {
   try {
-    photos.value = await listPhotos()
+    const list = await listPhotos()
+    releaseUrls()
+    photos.value = list
     error.value = ''
+    // 逐张异步取图：先显示卡片，图片陆续填充
+    list.forEach(async (photo) => {
+      try {
+        imageUrls[photo.id] = await fetchPhotoBlob(photo.id)
+      } catch (e) {
+        // 单张失败不影响其它照片，也不弹窗打扰
+        console.warn('照片加载失败：' + photo.id, e)
+      }
+    })
   } catch (e) {
     error.value = e.message
   }
 }
 onMounted(load)
+onBeforeUnmount(releaseUrls)
 
 function openForm() {
   error.value = ''
@@ -62,6 +82,10 @@ async function remove(photo) {
   if (!window.confirm(`删除照片「${photo.title || '未命名'}」？`)) return
   try {
     await deletePhoto(photo.id)
+    if (imageUrls[photo.id]) {
+      URL.revokeObjectURL(imageUrls[photo.id])
+      delete imageUrls[photo.id]
+    }
     await load()
   } catch (e) {
     error.value = e.message
@@ -108,7 +132,8 @@ async function remove(photo) {
     <div class="grid">
       <div v-for="photo in photos" :key="photo.id" class="photo-card">
         <div class="photo-wrap">
-          <img :src="photoUrl(photo.id)" :alt="photo.title || '照片'" loading="lazy" />
+          <img v-if="imageUrls[photo.id]" :src="imageUrls[photo.id]" :alt="photo.title || '照片'" />
+          <div v-else class="photo-loading">加载中…</div>
           <button class="del" title="删除" @click="remove(photo)">×</button>
         </div>
         <div class="photo-info">
@@ -148,6 +173,7 @@ async function remove(photo) {
 .photo-card { border-radius: 14px; overflow: hidden; background: var(--bg-surface); border: 1px solid var(--border-color); }
 .photo-wrap { position: relative; aspect-ratio: 4 / 3; background: var(--bg-sunken); }
 .photo-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-loading { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--text-tertiary); }
 .del { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; background: rgba(0,0,0,.5); color: #fff; font-size: 16px; line-height: 1; }
 .del:hover { background: #e5484d; }
 .photo-info { padding: 12px 14px; }

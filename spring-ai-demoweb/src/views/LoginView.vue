@@ -81,7 +81,6 @@ async function handleLogin() {
         </button>
       </form>
 
-      <p class="tip">默认账号 admin / 123456（部署后请修改）</p>
     </div>
   </div>
 </template>

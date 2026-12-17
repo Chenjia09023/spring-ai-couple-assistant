@@ -3,13 +3,13 @@
  * 资料问答页（RAG）。聊天引擎复用 useChatSession，
  * 本页特有的部分：左侧 PDF 的上传 / 删除 / 预览，资料按会话隔离。
  */
-import { onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch, onBeforeUnmount } from 'vue'
 import { personName } from '@/config/app'
 import ChatMessage from '@/components/ChatMessage.vue'
 import KawaiiBuddy from '@/components/KawaiiBuddy.vue'
 import {
   streamKnowledge, listKnowledgeFiles, uploadKnowledgeFile,
-  deleteKnowledgeFile, knowledgePdfUrl
+  deleteKnowledgeFile, fetchKnowledgePdfBlob
 } from '@/api/knowledge'
 import { useChatSession } from '@/composables/useChatSession'
 import { activeSessionId, resetConversation, resetToken } from '@/composables/conversations'
@@ -37,9 +37,26 @@ const currentFile = ref('')       // 当前预览的文件名
 const uploading = ref(false)
 const fileInput = ref(null)       // 隐藏的 file input
 const pdfReloadKey = ref(0)       // 换 key 强制 iframe 重新加载
+const pdfBlobUrl = ref('')        // iframe 用的临时地址（带 token 取回的 blob）
 
-/** 当前 PDF 的预览地址（带会话隔离） */
-const pdfUrl = () => knowledgePdfUrl(activeSessionId.value || 'anonymous', currentFile.value)
+/** 异步加载当前 PDF 的 blob URL；切换文件/会话时释放旧地址 */
+async function loadPdfBlob() {
+  const old = pdfBlobUrl.value
+  pdfBlobUrl.value = ''
+  if (old) URL.revokeObjectURL(old)
+  if (!currentFile.value) return
+  try {
+    pdfBlobUrl.value = await fetchKnowledgePdfBlob(
+      activeSessionId.value || 'anonymous', currentFile.value)
+  } catch (e) {
+    console.warn('PDF 预览加载失败', e)
+  }
+}
+// currentFile 变化时重新取图（会话切换/watch 里也会改 currentFile）
+watch(currentFile, loadPdfBlob)
+onBeforeUnmount(() => {
+  if (pdfBlobUrl.value) URL.revokeObjectURL(pdfBlobUrl.value)
+})
 
 /** 拉取当前会话的文件列表，并自动选中第一个（或保留仍存在的当前项） */
 async function loadFiles() {
@@ -166,12 +183,15 @@ onMounted(() => {
 
       <div class="pdf-view">
         <iframe
-          v-if="currentFile"
+          v-if="currentFile && pdfBlobUrl"
           :key="pdfReloadKey"
-          :src="pdfUrl()"
+          :src="pdfBlobUrl"
           class="pdf-frame"
           :title="currentFile + ' 预览'"
         ></iframe>
+        <div v-else-if="currentFile && !pdfBlobUrl" class="pdf-placeholder">
+          <p>文档加载中…</p>
+        </div>
         <div v-else class="pdf-placeholder">
           <div class="ph-icon">📄</div>
           <h3>还没有文档</h3>
