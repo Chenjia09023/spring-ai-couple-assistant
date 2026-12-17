@@ -102,5 +102,4 @@ npm run dev
 
 ## 已知限制
 
-- **没有登录鉴权**：接口是公开的，部署到公网前请先加鉴权，否则任何人都能增删会话和照片。
 - **向量库是单机方案**：`SimpleVectorStore` + `uploads/vectorstore.json` 快照，多实例部署不共享；生产环境应换 Redis / PGVector。
