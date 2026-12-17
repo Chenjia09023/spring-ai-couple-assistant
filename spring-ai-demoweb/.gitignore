@@ -1,0 +1,7 @@
+node_modules
+dist
+*.local
+.DS_Store
+.idea/
+# 个人照片不提交：想用自己的照片请放 public/ 并配 VITE_AVATAR_URL
+src/image/jj.jpg

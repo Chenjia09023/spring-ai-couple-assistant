@@ -1,0 +1,96 @@
+/**
+ * 所有后端请求都经过这里。
+ * 新手只要记住两个函数：
+ *   requestJson —— 普通接口，返回 JSON（会话、消息、PDF 列表…）
+ *   streamText  —— AI 流式接口，模型一边生成一边把文字送回来
+ * 以前这几个函数散落在 6 个文件里、写了 6 遍，现在只有这一份。
+ */
+
+/**
+ * 请求 JSON 接口。
+ * @param {string} base   接口前缀，例如 '/api/sessions'
+ * @param {string} path   子路径或查询串，例如 '/1' 或 '?type=CHAT'
+ * @param {RequestInit} options fetch 选项（method / body / signal…）
+ */
+export async function requestJson(base, path = '', options = {}) {
+  // 只有 JSON 请求体才需要这个头；FormData（上传 PDF）不能手写 Content-Type，
+  // 否则浏览器不会自动补上 multipart 的 boundary，后端就解析不了文件。
+  const isJsonBody = typeof options.body === 'string'
+  const response = await fetch(`${base}${path}`, {
+    ...options,
+    headers: isJsonBody
+      ? { 'Content-Type': 'application/json', ...options.headers }
+      : options.headers
+  })
+
+  if (!response.ok) throw new Error(await readErrorMessage(response))
+  if (response.status === 204) return null // 删除接口通常返回空内容
+
+  const body = await response.json()
+  // 后端统一包成 { code, message, data, timestamp }，这里把 data 拆出来，
+  // 页面仍然拿到原来的数组/对象，不用改任何调用方。
+  if (body && body.code !== undefined && 'data' in body) {
+    if (body.code !== 0) throw new Error(body.message || '请求失败')
+    return body.data
+  }
+  return body
+}
+
+/** 从错误响应里读后端给的中文提示；读不到就退回 HTTP 状态码 */
+async function readErrorMessage(response) {
+  try {
+    const data = await response.json()
+    if (data && data.message) return data.message
+  } catch {
+    // 错误体不是 JSON（比如网关直接返回 HTML），忽略即可
+  }
+  return `请求失败：HTTP ${response.status}`
+}
+
+/**
+ * 请求流式文本接口（后端是 text/plain 裸文本流，不是 SSE）。
+ * 后端分很多小段返回，每收到一段就把"目前累计的全部文字"交给 onChunk，
+ * 页面再把这段文字显示出来，于是就有了"打字机"效果。
+ * @param {string} url 完整地址（含 query）
+ * @param {AbortSignal} signal 用来中断生成（点"停止生成"）
+ * @param {(accumulated: string) => void} onChunk 收到新文本时的回调
+ */
+export async function streamText(url, signal, onChunk) {
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: { Accept: 'text/plain;charset=UTF-8' },
+    signal
+  })
+
+  if (!response.ok) throw new Error(await readErrorMessage(response))
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder('utf-8')
+  let accumulated = ''
+
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      // stream: true 很关键：一个中文字符可能被拆在两个字节块里，
+      // 这个选项让 decoder 把不完整的字节留到下一次再拼。
+      accumulated += decoder.decode(value, { stream: true })
+      onChunk(accumulated)
+    }
+    accumulated += decoder.decode() // 收尾，解出最后残留的字节
+    onChunk(accumulated)
+  } finally {
+    reader.releaseLock()
+  }
+}
+
+/**
+ * 把参数对象拼成 '?a=1&b=2'。空值直接跳过，省得每个接口重复写 encodeURIComponent。
+ */
+export function withParams(path, params) {
+  const query = Object.entries(params)
+    .filter(([, value]) => value !== null && value !== undefined && value !== '')
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+    .join('&')
+  return query ? `${path}?${query}` : path
+}

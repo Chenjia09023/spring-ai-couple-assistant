@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: spring-ai-demo
+  # 数据源：账号密码从环境变量读，仓库里不保存真实凭据
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: "${DB_URL:jdbc:mysql://localhost:3306/spring_ai_demo?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}"
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
+  ai:
+    openai:
+      # 模型服务地址与密钥都从环境变量读，见根目录 .env.example
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+      api-key: ${OPENAI_API_KEY}
+      chat:
+        model: ${OPENAI_CHAT_MODEL:qwen4-max}
+        temperature: 0.5
+      embedding:
+        options:
+          model: ${OPENAI_EMBEDDING_MODEL:text-embedding-v3}
+
+# 个性化配置：名字、称呼
+app:
+  person:
+    name: ${APP_PERSON_NAME:小助手}
+    relation: ${APP_PERSON_RELATION:朋友}
+
+# MyBatis-Plus 配置
+mybatis-plus:
+  global-config:
+    db-config:
+      id-type: auto
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    map-underscore-to-camel-case: true
+
+# 日志配置
+logging:
+  level:
+    org.springframework.ai: debug
+    com.example.springaidemo: debug

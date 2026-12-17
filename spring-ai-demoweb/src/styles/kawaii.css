@@ -1,0 +1,94 @@
+/* ============================================================
+   应用页统一可爱皮肤
+   写在全局文件里，用 .app-shell 前缀提高优先级，盖住各组件 scoped 样式。
+   每个页面只需要在根节点加 class="cute-page" 即可。
+   ============================================================ */
+
+/* 主内容区背景：粉 → 紫渐变（首页有自己的渐变，不受影响） */
+.app-shell .main {
+  background: linear-gradient(165deg, #fff7fa 0%, #fdf3fb 55%, #f4f1ff 100%);
+  transition: background .3s ease;
+}
+[data-theme='dark'] .app-shell .main {
+  background: linear-gradient(165deg, #191522 0%, #171725 60%, #121a26 100%);
+}
+
+/* 每个应用一个主色，供头部装饰和强调使用 */
+.app-shell .cute-page.chat-page { --cute: #ff5f8d; --cute-soft: #ffe6ee; }
+.app-shell .cute-page.game-page { --cute: #e8617c; --cute-soft: #ffe4ea; }
+.app-shell .cute-page.date-page { --cute: #ff7aa8; --cute-soft: #ffe8f1; }
+.app-shell .cute-page.chatpdf-page { --cute: #8a63d2; --cute-soft: #ede4ff; }
+.app-shell .cute-page.anniversary-page { --cute: #ff5f8d; --cute-soft: #ffe3ec; }
+.app-shell .cute-page.album-page { --cute: #e8913c; --cute-soft: #fff0e0; }
+.app-shell .cute-page.achievement-page { --cute: #38a88a; --cute-soft: #dcf6ec; }
+[data-theme='dark'] .app-shell .cute-page { --cute-soft: #262031; }
+
+/* 头部：柔和渐变 + 圆润下沿 */
+.app-shell .cute-page .chat-header,
+.app-shell .cute-page .game-header,
+.app-shell .cute-page .date-header,
+.app-shell .cute-page .pdf-toolbar,
+.app-shell .cute-page .page-header {
+  background: linear-gradient(120deg, #ffffff 0%, var(--cute-soft) 100%);
+  border-bottom: 1px solid rgba(255, 154, 183, .35);
+  border-radius: 0 0 18px 18px;
+}
+[data-theme='dark'] .app-shell .cute-page .chat-header,
+[data-theme='dark'] .app-shell .cute-page .game-header,
+[data-theme='dark'] .app-shell .cute-page .date-header,
+[data-theme='dark'] .app-shell .cute-page .pdf-toolbar,
+[data-theme='dark'] .app-shell .cute-page .page-header {
+  background: linear-gradient(120deg, #1d1a26 0%, var(--cute-soft) 100%);
+  border-bottom-color: rgba(255, 154, 183, .18);
+}
+
+/* 标题前的小爱心；各页面自己的吉祥物由组件放在标题里 */
+.app-shell .cute-page .header-title h1,
+.app-shell .cute-page .page-header h1 { color: var(--cute); }
+[data-theme='dark'] .app-shell .cute-page .header-title h1,
+[data-theme='dark'] .app-shell .cute-page .page-header h1 { color: #ff9ab7; }
+.app-shell .cute-page .header-buddy { display: inline-block; vertical-align: middle; margin-right: 8px; }
+
+/* 消息气泡、卡片、输入框：更圆、更软的阴影 */
+.app-shell .cute-page .bubble-user {
+  border-radius: 20px 20px 8px 20px;
+  box-shadow: 0 6px 18px rgba(255, 95, 141, .28);
+}
+.app-shell .cute-page .input-card,
+.app-shell .cute-page .card,
+.app-shell .cute-page .photo-card,
+.app-shell .cute-page .item,
+.app-shell .cute-page .form-card,
+.app-shell .cute-page .progress-card {
+  border-radius: 18px;
+  box-shadow: 0 6px 18px rgba(216, 132, 166, .12);
+}
+
+/* 按钮与推荐问题：统一的圆润感 */
+.app-shell .cute-page .send-btn,
+.app-shell .cute-page .primary-btn,
+.app-shell .cute-page .restart-btn,
+.app-shell .cute-page .op-btn,
+.app-shell .cute-page .plain-btn,
+.app-shell .cute-page .suggestion-chip,
+.app-shell .cute-page .chip {
+  border-radius: 14px;
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.app-shell .cute-page .suggestion-chip:hover,
+.app-shell .cute-page .chip:hover,
+.app-shell .cute-page .primary-btn:hover,
+.app-shell .cute-page .restart-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(255, 95, 141, .22);
+}
+
+/* 欢迎页 / 头像加一点柔光 */
+.app-shell .cute-page .welcome-avatar,
+.app-shell .cute-page .welcome-icon {
+  filter: drop-shadow(0 8px 16px rgba(255, 95, 141, .25));
+}
+
+/* 粉色滚动条 */
+.app-shell .cute-page ::-webkit-scrollbar-thumb { background: rgba(255, 154, 183, .45); }
+.app-shell .cute-page ::-webkit-scrollbar-thumb:hover { background: rgba(255, 95, 141, .6); }
