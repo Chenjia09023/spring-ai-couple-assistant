@@ -24,25 +24,6 @@
 - **前端**：Vue 3（`<script setup>`）、Vite、vue-router
 - **AI**：OpenAI 兼容接口（聊天模型 + 向量模型）、SimpleVectorStore + 本地快照
 
-## 目录结构
-
-```
-.
-├── spring-ai-demo/          # 后端
-│   ├── sql/                 # 4 个建表脚本，按顺序执行
-│   ├── src/main/java/...    # controller / service / mapper / entity / config / tool
-│   ├── src/main/resources/application.yaml
-│   └── uploads/             # 运行时生成（已忽略，不要提交）
-├── spring-ai-demoweb/       # 前端
-│   └── src/
-│       ├── api/             # 网络请求（JSON + 流式文本）
-│       ├── components/      # 可复用界面零件
-│       ├── composables/     # 共享状态与聊天引擎
-│       ├── config/app.js    # 名字 / 头像配置
-│       └── views/           # 7 个应用页面
-└── docs/                    # 讲解与规划文档
-```
-
 ---
 
 ## 快速开始
@@ -59,6 +40,7 @@
 在 MySQL 中按顺序执行后端 `sql/` 下的脚本：
 
 ```
+sql/init_user.sql
 sql/init_session.sql
 sql/init_message.sql
 sql/init_date.sql
@@ -120,5 +102,4 @@ npm run dev
 
 ## 已知限制
 
-- **没有登录鉴权**：接口是公开的，部署到公网前请先加鉴权，否则任何人都能增删会话和照片。
 - **向量库是单机方案**：`SimpleVectorStore` + `uploads/vectorstore.json` 快照，多实例部署不共享；生产环境应换 Redis / PGVector。
