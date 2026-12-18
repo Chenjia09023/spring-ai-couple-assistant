@@ -44,9 +44,10 @@ public class SecurityConfig {
                 .httpBasic(basic -> basic.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // 错误页转发要放行，否则 401 之后再转发到 /error 会被二次拦截
+                        // 错误页转发要放行，否则 401 之后再转发到 /error 会被二次拦截。
                         .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR,
-                                jakarta.servlet.DispatcherType.FORWARD).permitAll()
+                                jakarta.servlet.DispatcherType.FORWARD,
+                                jakarta.servlet.DispatcherType.ASYNC).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, authException) ->
