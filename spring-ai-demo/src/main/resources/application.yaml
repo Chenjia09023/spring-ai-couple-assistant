@@ -1,6 +1,11 @@
 spring:
   application:
     name: spring-ai-demo
+  # 视频上传体积较大，放宽 multipart 上限；服务层还有一道按 app.video.max-file-size-mb 的校验
+  servlet:
+    multipart:
+      max-file-size: 300MB
+      max-request-size: 350MB
   # 数据源：账号密码从环境变量读，仓库里不保存真实凭据
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -25,6 +30,19 @@ app:
     name: ${APP_PERSON_NAME:小助手}
     relation: ${APP_PERSON_RELATION:朋友}
   # 登录鉴权配置
+  # AI 视频剪辑：视觉模型单独配，不动全局 spring.ai.openai.chat.model
+  video:
+    # 视觉模型：qwen-vl-max 已于 2026-10-10 下线，改用当前在售的 qwen3.7-plus
+    vision-model: ${OPENAI_VISION_MODEL:qwen3.7-plus}
+    # FFmpeg / ffprobe：留默认值即可自动探测（项目内 .tools/ffmpeg/ → 系统 PATH）。
+    # 需要指定其他位置时，用环境变量覆盖成绝对路径。
+    ffmpeg-path: ${FFMPEG_PATH:ffmpeg}
+    ffprobe-path: ${FFPROBE_PATH:ffprobe}
+    max-file-size-mb: ${VIDEO_MAX_SIZE_MB:200}
+    # 每隔几秒抽一帧 + 最多抽几帧：直接影响发给模型的图片数量和 token 成本
+    frame-interval-sec: ${VIDEO_FRAME_INTERVAL:2}
+    max-frames: ${VIDEO_MAX_FRAMES:16}
+    upload-dir: ${VIDEO_UPLOAD_DIR:uploads/video}
   auth:
     # 首次启动、用户表为空时创建的默认账号；上公网前务必用环境变量改掉
     default-username: ${AUTH_USERNAME:admin}
