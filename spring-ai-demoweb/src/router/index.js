@@ -60,6 +60,12 @@ const routes = [
     name: 'achievement',
     component: () => import('@/views/AchievementView.vue'),
     meta: { title: '情侣成就墙' }
+  },
+  {
+    path: '/video',
+    name: 'video',
+    component: () => import('@/views/VideoEditView.vue'),
+    meta: { title: 'AI 视频剪辑' }
   }
 ]
 

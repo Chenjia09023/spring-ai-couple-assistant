@@ -38,6 +38,11 @@ const apps = [
     name: '情侣成就墙',
     desc: '一起完成 100 件小事，点亮属于你们的成就',
     icon: 'trophy', path: '/achievement', ready: true, emoji: '🏆'
+  },
+  {
+    name: 'AI 视频剪辑',
+    desc: 'AI 看懂视频、挑出精彩片段，自动剪成一条成片',
+    icon: 'video', path: '/video', ready: true, emoji: '🎬'
   }
 ]
 
@@ -49,7 +54,8 @@ function iconSvg(name) {
     book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
     calendar: '<path d="M3 5h18v16H3zM3 9h18M8 3v4M16 3v4"/>',
     camera: '<path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="4"/>',
-    trophy: '<path d="M8 4h8v6a4 4 0 0 1-8 0zM6 4h2v4a4 4 0 0 1-2 4M18 4h-2v4a4 4 0 0 0 2 4M12 14v4M8 21h8"/>'
+    trophy: '<path d="M8 4h8v6a4 4 0 0 1-8 0zM6 4h2v4a4 4 0 0 1-2 4M18 4h-2v4a4 4 0 0 0 2 4M12 14v4M8 21h8"/>',
+    video: '<path d="M3 6h12v12H3zM15 10l6-4v12l-6-4z"/>'
   }
   return paths[name]
 }

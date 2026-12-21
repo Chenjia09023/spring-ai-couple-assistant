@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { theme, toggleTheme } from '@/composables/theme'
 import { personName } from '@/config/app'
@@ -8,6 +8,7 @@ import {
 } from '@/composables/sessions'
 import { activeSessionId, switchSession, dropSessionMessages, resetConversation } from '@/composables/conversations'
 import { fetchMe, logout } from '@/api/auth'
+import { getToken } from '@/utils/token'
 
 const currentUser = ref('')
 
@@ -21,7 +22,7 @@ const router = useRouter()
 const isCenterPage = computed(() => route.path === '/')
 // 日历 / 相册 / 成就墙是长列表页，需要整页滚动（聊天页有自己的内部滚动区）
 const isScrollablePage = computed(() =>
-  ['/anniversary', '/album', '/achievement'].includes(route.path)
+  ['/anniversary', '/album', '/achievement', '/video'].includes(route.path)
 )
 const editingId = ref(null)
 const editingTitle = ref('')
@@ -41,11 +42,31 @@ const visibleSessions = computed(() => {
   return type ? sessions.value.filter((s) => s.type === type) : sessions.value
 })
 
-onMounted(() => {
+/**
+ * 根组件只挂载一次：登录成功后 router.replace 进主界面时不会重新 mount，
+ * 所以这里改为监听路由——从「无 token / 登录页」进入受保护页面时，
+ * 才真正发 loadSessions + fetchMe。这样登录那一刻不会因为 App.vue 早已挂载
+ * 而在没 token 时就发出 401，也就不会出现"登录已失效"的红色残留。
+ *
+ * lastLoadedToken 保证同一登录态只加载一次：切页面不会再重复拉会话列表；
+ * 退出登录 / 401 清 token 后会被重置为 null，下次登录必然重新加载。
+ */
+let lastLoadedToken = null
+function loadAuthData() {
+  const token = getToken()
+  if (!token || route.path === '/login') {
+    lastLoadedToken = null // 无 token 就重置，保证下次登录一定重新加载
+    return
+  }
+  if (token === lastLoadedToken) return // 同一登录态已加载过，跳过
+  lastLoadedToken = token
   loadSessions()
-  // 拿到当前登录人昵称；失败也无所谓，401 已由请求层统一跳登录
   fetchMe().then((me) => { currentUser.value = me?.nickname || me?.username || '' }).catch(() => {})
-})
+}
+
+// immediate 让首次进入（此时可能已有 token，比如刷新页面）也能立刻加载；
+// 之后路由变化（登录跳转、切页面）都会再触发，由上面的守卫决定是否真加载。
+watch(() => route.path, loadAuthData, { immediate: true })
 
 /** 会话类型 → 对应页面，点击历史会话时跳到它所属的应用 */
 const typePaths = { CHAT: '/chat', GAME: '/game', ACTIVITY: '/date', KNOWLEDGE: '/knowledge' }
@@ -104,6 +125,7 @@ const navItems = [
   { name: 'anniversary', path: '/anniversary', label: '纪念日日历', icon: 'calendar', ready: true },
   { name: 'album', path: '/album', label: '时光相册', icon: 'camera', ready: true },
   { name: 'achievement', path: '/achievement', label: '情侣成就墙', icon: 'trophy', ready: true },
+  { name: 'video', path: '/video', label: 'AI 视频剪辑', icon: 'video', ready: true },
   { name: 'center', path: '/', label: '全部应用', icon: 'grid', ready: true }
 ]
 
@@ -116,7 +138,8 @@ function iconPath(name) {
     book: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z',
     calendar: 'M3 5h18v16H3zM3 9h18M8 3v4M16 3v4',
     camera: 'M4 7h4l2-3h4l2 3h4v13H4z',
-    trophy: 'M8 4h8v6a4 4 0 0 1-8 0zM6 4h2v4a4 4 0 0 1-2 4M18 4h-2v4a4 4 0 0 0 2 4M12 14v4M8 21h8'
+    trophy: 'M8 4h8v6a4 4 0 0 1-8 0zM6 4h2v4a4 4 0 0 1-2 4M18 4h-2v4a4 4 0 0 0 2 4M12 14v4M8 21h8',
+    video: 'M3 6h12v12H3zM15 10l6-4v12l-6-4z'
   }
   return paths[name]
 }

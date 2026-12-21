@@ -77,11 +77,16 @@ async function readErrorMessage(response) {
  * @param {string} url 完整地址（含 query）
  * @param {AbortSignal} signal 用来中断生成（点"停止生成"）
  * @param {(accumulated: string) => void} onChunk 收到新文本时的回调
+ * @param {{method?: string, body?: BodyInit, headers?: object}} options 可选：改成 POST 上传表单
  */
-export async function streamText(url, signal, onChunk) {
+export async function streamText(url, signal, onChunk, options = {}) {
   const response = await fetch(url, {
-    method: 'GET',
-    headers: authHeaders({ Accept: 'text/plain;charset=UTF-8' }),
+    // 默认仍是 GET：现有聊天/游戏/约会/资料问答一个字都不用改。
+    // 视频分析要带视频 ID 和指令，走 POST + FormData，由 options 覆盖。
+    method: options.method || 'GET',
+    // FormData 不能手写 Content-Type，否则浏览器不会自动补 boundary。
+    headers: authHeaders({ Accept: 'text/plain;charset=UTF-8', ...(options.headers || {}) }),
+    body: options.body,
     signal
   })
 
